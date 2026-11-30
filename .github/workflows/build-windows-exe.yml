@@ -35,9 +35,12 @@ jobs:
             --copy-metadata streamlit `
             --add-data "app.py;." `
             --add-data "jp_travel_finder;jp_travel_finder" `
-            --add-data ".env.example;." `
             launcher.py
-          Copy-Item ".env.example" "dist\JPTravelFinder\.env.example"
+          if (Test-Path ".env.example") {
+            Copy-Item ".env.example" "dist\JPTravelFinder\.env.example"
+          } else {
+            "SERPAPI_API_KEY=`nRAKUTEN_APP_ID=" | Out-File -Encoding utf8 "dist\JPTravelFinder\.env.example"
+          }
 
       - name: Package portable ZIP
         run: Compress-Archive -Path "dist\JPTravelFinder\*" -DestinationPath "JPTravelFinder-Windows-Portable.zip"
