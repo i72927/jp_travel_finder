@@ -1,0 +1,49 @@
+name: Build Windows Portable EXE
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies & PyInstaller
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt pyinstaller
+
+      - name: Run unit tests
+        run: python -m unittest discover -s tests -v
+
+      - name: Build portable Windows folder with PyInstaller
+        run: |
+          pyinstaller --noconfirm --clean --onedir --name JPTravelFinder `
+            --collect-all streamlit `
+            --collect-all altair `
+            --collect-all jpholiday `
+            --collect-all taiwan_holidays `
+            --copy-metadata streamlit `
+            --add-data "app.py;." `
+            --add-data "jp_travel_finder;jp_travel_finder" `
+            --add-data ".env.example;." `
+            launcher.py
+          Copy-Item ".env.example" "dist\JPTravelFinder\.env.example"
+
+      - name: Package portable ZIP
+        run: Compress-Archive -Path "dist\JPTravelFinder\*" -DestinationPath "JPTravelFinder-Windows-Portable.zip"
+
+      - name: Upload Windows Portable EXE Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: JPTravelFinder-Windows-Portable
+          path: JPTravelFinder-Windows-Portable.zip
